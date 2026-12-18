@@ -23,12 +23,12 @@ const RecentSessions = ({ sessions, isLoading }) => {
               <div
                 key={session._id}
                 className={`card relative ${
-                  session.status === "active"
+                  session.status === "in-progress"
                     ? "bg-success/10 border-success/30 hover:border-success/60"
                     : "bg-base-200 border-base-300 hover:border-primary/30"
                 }`}
               >
-                {session.status === "active" && (
+                {session.status === "in-progress" && (
                   <div className="absolute top-3 right-3">
                     <div className="badge badge-success gap-1">
                       <div className="w-1.5 h-1.5 bg-success rounded-full animate-pulse" />
@@ -41,7 +41,7 @@ const RecentSessions = ({ sessions, isLoading }) => {
                   <div className="flex items-start gap-3 mb-4">
                     <div
                       className={`w-12 h-12 rounded-xl flex items-center justify-center ${
-                        session.status === "active"
+                        session.status === "in-progress"
                           ? "bg-linear-to-br from-success to-success/70"
                           : "bg-linear-to-br from-primary to-secondary"
                       }`}

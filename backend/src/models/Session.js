@@ -22,12 +22,36 @@ const sessionSchema = new mongoose.Schema(
     },
     status: {
       type: String,
-      enum: ["active", "completed"],
-      default: "active",
+      enum: ["open", "in-progress", "completed", "cancelled"],
+      default: "open",
     },
-    callID: {
+    pendingRequests: [
+      {
+        user: {
+          type: mongoose.Schema.Types.ObjectId,
+          ref: "User",
+          required: true,
+        },
+        createdAt: {
+          type: Date,
+          default: Date.now,
+        },
+      },
+    ],
+    callId: {
       type: String,
       required: true,
+    },
+    submissionResults: {
+      code: { type: String, default: "" },
+      language: { type: String, default: "javascript" },
+      status: { type: String, enum: ["idle", "running", "passed", "failed", "error"], default: "idle" },
+      passedTests: { type: Number, default: 0 },
+      totalTests: { type: Number, default: 0 },
+      output: { type: String, default: "" },
+      runtime: { type: String, default: "" },
+      memory: { type: String, default: "" },
+      updatedAt: { type: Date, default: Date.now },
     },
   },
   { timestamps: true }

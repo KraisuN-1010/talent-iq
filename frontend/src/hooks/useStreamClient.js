@@ -11,62 +11,75 @@ const useStreamClient = (session, loadingSession, isHost, isParticipant) => {
   const [channel, setChannel] = useState(null);
   const [isInitializingCall, setIsInitializingCall] = useState(true);
 
+  // Strict check to ensure we only join when fully authorized
+  const isAcceptedParticipant = isHost || (isParticipant && session?.status === "in-progress");
+  const callId = session?.callId;
+
   useEffect(() => {
+    // If not loaded or no access, stop loading and return
+    if (loadingSession) return;
+    
+    if (!callId || !isAcceptedParticipant || session.status === "completed" || session.status === "cancelled") {
+      setIsInitializingCall(false);
+      return;
+    }
+
+    let isMounted = true;
     let videoCall = null;
     let chatClientInstance = null;
 
-    const initCall = async () => {
-      if (!session?.callID) return;
-      if (!isHost && !isParticipant) return;
-      if (session.status === "completed") return;
-
+    const joinCall = async () => {
       try {
-        const { token, userId, userName, userImage } = await sessionApi.getStreamToken();
+        const { token, userId, name, userImage } = await sessionApi.getStreamToken();
 
         const client = await initializeStreamClient(
-          {
-            id: userId,
-            name: userName,
-            image: userImage,
-          },
+          { id: userId, name, image: userImage },
           token
         );
-
+        
+        if (!isMounted) return;
         setStreamClient(client);
 
-        videoCall = client.call("default", session.callID);
-        await videoCall.join({ create: true });
+        // Join the exact callId stored on the session
+        videoCall = client.call("default", callId);
+        await videoCall.join({ create: false });
+        
+        if (!isMounted) return;
         setCall(videoCall);
 
         const apiKey = import.meta.env.VITE_STREAM_API_KEY;
         chatClientInstance = StreamChat.getInstance(apiKey);
 
         await chatClientInstance.connectUser(
-          {
-            id: userId,
-            name: userName,
-            image: userImage,
-          },
+          { id: userId, name, image: userImage },
           token
         );
+        
+        if (!isMounted) return;
         setChatClient(chatClientInstance);
 
-        const chatChannel = chatClientInstance.channel("messaging", session.callID);
+        const chatChannel = chatClientInstance.channel("messaging", session._id);
         await chatChannel.watch();
-        setChannel(chatChannel);
+        
+        if (isMounted) {
+          setChannel(chatChannel);
+        }
       } catch (error) {
-        toast.error("Failed to join video call");
-        console.error("Error init call", error);
+        if (isMounted) {
+          console.error("Error joining video call after approval:", error);
+          toast.error("Couldn't join session");
+        }
       } finally {
-        setIsInitializingCall(false);
+        if (isMounted) {
+          setIsInitializingCall(false);
+        }
       }
     };
 
-    if (session && !loadingSession) initCall();
+    joinCall();
 
-    // cleanup - performance reasons
     return () => {
-      // iife
+      isMounted = false;
       (async () => {
         try {
           if (videoCall) await videoCall.leave();
@@ -77,15 +90,9 @@ const useStreamClient = (session, loadingSession, isHost, isParticipant) => {
         }
       })();
     };
-  }, [session, loadingSession, isHost, isParticipant]);
+  }, [isAcceptedParticipant, callId, session?._id, session?.status, loadingSession]);
 
-  return {
-    streamClient,
-    call,
-    chatClient,
-    channel,
-    isInitializingCall,
-  };
-}
+  return { streamClient, call, chatClient, channel, isInitializingCall };
+};
 
 export default useStreamClient;

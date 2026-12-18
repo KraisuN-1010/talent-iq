@@ -37,14 +37,22 @@ export const sessionApi = {
       throw error
     }
   },
-  joinSession: async (sessionId) => {
+  requestJoinSession: async (sessionId) => {
     try {
-      const response = await axiosInstance.post(`/sessions/${sessionId}/join`)
+      const response = await axiosInstance.post(`/sessions/${sessionId}/request-join`)
       return response.data
     } catch (error) {
-      console.error(`Error joining session with ID ${sessionId}:`, error)
+      console.error(`Error requesting session with ID ${sessionId}:`, error)
       throw error
     }
+  },
+  cancelJoinRequest: async (sessionId) => {
+    const response = await axiosInstance.post(`/sessions/${sessionId}/cancel-request`)
+    return response.data
+  },
+  respondToJoinRequest: async (sessionId, data) => {
+    const response = await axiosInstance.post(`/sessions/${sessionId}/respond-request`, data)
+    return response.data
   },
   leaveSession: async (sessionId) => {
     try {
@@ -61,6 +69,15 @@ export const sessionApi = {
       return response.data
     } catch (error) {
       console.error(`Error fetching stream token:`, error)
+      throw error
+    }
+  },
+  saveSubmission: async (sessionId, data) => {
+    try {
+      const response = await axiosInstance.post(`/sessions/${sessionId}/submission`, data)
+      return response.data
+    } catch (error) {
+      console.error(`Error saving submission for session ID ${sessionId}:`, error)
       throw error
     }
   }

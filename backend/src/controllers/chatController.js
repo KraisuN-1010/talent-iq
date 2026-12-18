@@ -8,7 +8,7 @@ export async function getStreamToken(req, res) {
       userId: req.user.clerkId, 
       name: req.user.name,
       email: req.user.email,
-      profileImage: req.user.profileImage
+      userImage: req.user.profileImage
     })
   } catch (error) {
     console.error("Failed to create Stream token:", error);

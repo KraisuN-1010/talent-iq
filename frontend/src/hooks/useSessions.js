@@ -38,16 +38,27 @@ export const useSessionById = (id) => {
   });
 };
 
-export const useJoinSession = () => {
+export const useRequestJoinSession = () => {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationKey: ["joinSession"],
-    mutationFn: (id) => sessionApi.joinSession(id),
+    mutationKey: ["requestJoinSession"],
+    mutationFn: (id) => sessionApi.requestJoinSession(id),
     onSuccess: () => {
-      toast.success("Joined session successfully!");
+      toast.success("Join request submitted!");
       queryClient.invalidateQueries({ queryKey: ["activeSessions"] });
     },
-    onError: (error) => toast.error(error.response?.data?.message || "Failed to join session"),
+    onError: (error) => toast.error(error.response?.data?.msg || "Failed to request session"),
+  });
+};
+
+export const useRespondToJoinRequest = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, requesterId, action }) =>
+      sessionApi.respondToJoinRequest(id, { requesterId, action }),
+    onSuccess: (_, variables) => {
+      queryClient.invalidateQueries({ queryKey: ["session", variables.id] });
+    },
   });
 };
 
@@ -62,5 +73,28 @@ export const useEndSession = () => {
       queryClient.invalidateQueries({ queryKey: ["myRecentSessions"] });
     },
     onError: (error) => toast.error(error.response?.data?.message || "Failed to end session"),
+  });
+};
+
+export const useCancelJoinRequest = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (id) => sessionApi.cancelJoinRequest(id),
+    onSuccess: (_, id) => {
+      toast.success("Join request cancelled");
+      queryClient.invalidateQueries({ queryKey: ["session", id] });
+    },
+    onError: (error) => toast.error(error.response?.data?.msg || "Failed to cancel request"),
+  });
+};
+
+export const useSaveSubmission = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, data }) => sessionApi.saveSubmission(id, data),
+    onSuccess: (_, variables) => {
+      queryClient.invalidateQueries({ queryKey: ["session", variables.id] });
+    },
+    onError: (error) => toast.error(error.response?.data?.msg || "Failed to save submission"),
   });
 };

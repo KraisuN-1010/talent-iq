@@ -5,8 +5,11 @@ import {
   getActiveSessions, 
   getMyRecentSessions, 
   getSessionById, 
-  joinSession, 
-  endSession 
+  requestJoinSession,
+  respondToJoinRequest,
+  cancelJoinRequest,
+  endSession,
+  saveSubmission
 } from "../controllers/sessionController.js";
 
 const router = express.Router();
@@ -18,7 +21,10 @@ router.get("/recent", protectRoute, getMyRecentSessions);
 
 // 2. DYNAMIC ROUTES
 router.get("/:id", protectRoute, getSessionById);
-router.post("/:id/join", protectRoute, joinSession); 
+router.post("/:id/request-join", protectRoute, requestJoinSession);
+router.post("/:id/respond-request", protectRoute, respondToJoinRequest);
+router.post("/:id/cancel-request", protectRoute, cancelJoinRequest);
 router.post("/:id/end", protectRoute, endSession);
+router.post("/:id/submission", protectRoute, saveSubmission);
 
 export default router;
